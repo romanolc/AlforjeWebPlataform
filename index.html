@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alforje | Gestão Cooperativa Mobile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cor-primaria: #059669; /* Verde Esmeralda */
+            --cor-secundaria: #1E40AF; /* Azul Cobalto */
+            --cor-destaque: #FBBF24; /* Amarelo Mostarda */
+            --cor-fundo: #F8FAFC; 
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--cor-fundo);
+            color: #1F2937;
+        }
+        /* Configuração Mobile-First da Sidebar */
+        .sidebar {
+            background-color: #0F172A; /* Azul petróleo escuro */
+            color: #E2E8F0;
+            width: 85%; /* Ocupa a maior parte da tela */
+            max-width: 320px;
+            min-height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 50; /* Garante que fique acima do conteúdo */
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.4);
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+            display: none;
+        }
+        .backdrop.open {
+            display: block;
+        }
+        .btn-nav {
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+        }
+        .btn-nav.active {
+            background-color: var(--cor-primaria);
+            color: white;
+            box-shadow: 0 4px 10px rgba(5, 150, 105, 0.4);
+        }
+        .btn-nav:not(.active):hover {
+            background-color: #1E293B;
+            color: white;
+        }
+        .btn-primary {
+            background-color: var(--cor-primaria);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.2s;
+            width: 100%; /* Força largura total no mobile */
+        }
+        .btn-primary:hover {
+            background-color: #047857;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.25rem;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.08);
+            padding: 1rem; /* Reduz padding para mobile */
+            transition: transform 0.2s;
+        }
+        .voice-alert {
+            animation: pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Backdrop para fechar o menu ao clicar fora -->
+    <div id="backdrop" class="backdrop" onclick="toggleMobileMenu()"></div>
+
+    <!-- Sidebar de Navegação (Menu Mobile Deslizante) -->
+    <aside id="sidebar" class="sidebar flex flex-col p-4">
+        <div class="text-2xl font-black mb-10 text-white flex items-center justify-between">
+            <span class="text-3xl mr-2 text-yellow-400">🛍️</span> Alforje
+            <!-- Botão de fechar menu -->
+            <button onclick="toggleMobileMenu()" class="text-white p-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <nav class="space-y-2 flex-grow overflow-y-auto">
+            <!-- Data-screen IDs referem-se às chaves do objeto webScreens -->
+            <button class="btn-nav active" data-screen="dashboard" onclick="navigateWeb('dashboard', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                Dashboard Principal
+            </button>
+            <button class="btn-nav" data-screen="filters" onclick="navigateWeb('filters', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m0-2a2 2 0 100-4m0 4a2 2 0 110-4m6-6v10m0-2a2 2 0 100-4m0 4a2 2 0 110-4"></path></svg>
+                Filtros Inteligentes
+            </button>
+            <button class="btn-nav" data-screen="price-compare" onclick="navigateWeb('price-compare', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v1a1 1 0 01-1 1h-4a1 1 0 01-1-1v-1m0 0h6m-6 0l-2-2h10l-2 2m-4-6h.01M12 10a2 2 0 012 2v1h-4v-1a2 2 0 012-2z"></path></svg>
+                Comparação de Preços
+            </button>
+            <button class="btn-nav" data-screen="group-formation" onclick="navigateWeb('group-formation', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20v-2m0 2h-2m-2-3a3 3 0 00-3-3H9a3 3 0 00-3 3v2M9 15h6m-2 0a2 2 0 100-4h-4a2 2 0 100 4"></path></svg>
+                Formação de Grupos
+            </button>
+            <button class="btn-nav" data-screen="logistics" onclick="navigateWeb('logistics', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Rota Logística
+            </button>
+            <button class="btn-nav" data-screen="sustainability" onclick="navigateWeb('sustainability', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.875v4.25c0 .762.776 1.258 1.408.847l3.197-2.132a1 1 0 000-1.694z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Sustentabilidade (CO₂)
+            </button>
+            <button class="btn-nav" data-screen="chat" onclick="navigateWeb('chat', this); toggleMobileMenu();">
+                <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.677A9.95 9.95 0 0112 21c4.97 0 9-3.582 9-8s-4.03-8-9-8-9 3.582-9 8h.01"></path></svg>
+                Chat Simplificado
+            </button>
+        </nav>
+
+        <!-- Conectividade Rural -->
+        <div class="mt-4 p-3 text-xs opacity-80 border-t border-gray-700 pt-4">
+            <p class="font-bold text-sm mb-2 text-green-400">Status de Conexão:</p>
+            <div class="flex items-center mb-1">
+                <span class="text-xl mr-2">📡</span>
+                <span id="offline-indicator-global" class="text-red-400 font-bold hidden">MODO OFFLINE ATIVO</span>
+                <span id="online-indicator" class="text-green-400 font-bold">CONECTADO</span>
+            </div>
+            <button onclick="toggleOfflineMode(onlineIndicator.classList.contains('hidden'))" class="text-xs text-gray-500 hover:text-white mt-2 underline">
+                (Simular <span id="online-status-text">Offline</span>)
+            </button>
+        </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow p-4 md:p-8">
+        <!-- Header Mobile (Fixo no topo) -->
+        <header class="sticky top-0 bg-white z-30 shadow-md p-4 flex justify-between items-center mb-4">
+            <!-- Botão Hamburger -->
+            <button onclick="toggleMobileMenu()" class="text-gray-800 p-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <h1 class="text-xl font-extrabold text-gray-800" id="screen-title">Dashboard Principal</h1>
+            <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center font-bold text-sm text-white">A</div>
+        </header>
+
+        <div id="web-content" class="min-h-[700px]">
+            <!-- Conteúdo é inserido aqui via JS -->
+        </div>
+    </main>
+
+    <script>
+        const webContent = document.getElementById('web-content');
+        const screenTitle = document.getElementById('screen-title');
+        const offlineIndicatorGlobal = document.getElementById('offline-indicator-global');
+        const onlineIndicator = document.getElementById('online-indicator');
+        const onlineStatusText = document.getElementById('online-status-text');
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('backdrop');
+
+        // =========================================================================
+        // --- 0. FUNÇÃO DE CONTROLE MOBILE ---
+        // =========================================================================
+        function toggleMobileMenu() {
+            sidebar.classList.toggle('open');
+            backdrop.classList.toggle('open');
+            // Bloqueia o scroll do corpo quando o menu está aberto
+            document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+        }
+
+        // =========================================================================
+        // --- 1. ESTADO GLOBAL DA APLICAÇÃO (SIMULAÇÃO DE BANCO DE DADOS/BACKEND) ---
+        // =========================================================================
+
+        let appState = {
+            // Oportunidade de grupo detectada pela IA
+            currentOpportunity: {
+                id: 'OPP-101',
+                product: 'Ureia',
+                demandTon: 5,
+                producersCount: 3,
+                distanceKm: 15,
+                status: 'pending_alert' // pending_alert, price_analyzed, confirmed
+            },
+            // Simulação de preços de mercado
+            marketPrices: [
+                { supplier: 'AgroMax', price: 115.00, delivery: '7 dias', status: 'best', basePrice: 135.00 },
+                { supplier: 'Fazenda Forte', price: 130.50, delivery: '3 dias', status: 'high', basePrice: 135.00 },
+                { supplier: 'Química Certa', price: 145.00, delivery: '10 dias', status: 'high', basePrice: 135.00 }
+            ],
+            // O grupo ativo após a confirmação
+            activeGroup: null, // Será preenchido com dados do grupo confirmado
+            
+            // KPIs globais
+            kpis: {
+                groupsInFormation: 7,
+                totalSavings: 125000,
+                optimizedRoutesKm: 200,
+                co2Reduced: 1.2
+            },
+            // Dados para o filtro
+            producersData: [
+                { name: 'Carlos Silva', product: 'Ureia', volume: 3, distance: 8 },
+                { name: 'Maria Souza', product: 'Ureia', volume: 1, distance: 12 },
+                { name: 'João Nunes', product: 'Ureia', volume: 1, distance: 15 },
+                { name: 'Fazenda Verde', product: 'Calcário', volume: 10, distance: 45 },
+                { name: 'Produtora Leda', product: 'Sementes de Milho', volume: 2, distance: 5 },
+            ]
+        };
+
+        // =========================================================================
+        // --- 2. FUNÇÕES DE MANIPULAÇÃO DE ESTADO (SIMULAÇÃO DE BACKEND) ---
+        // =========================================================================
+
+        /**
+         * Simula a análise de preços e move o estado da oportunidade para 'price_analyzed'.
+         * @param {string} product O produto a ser analisado.
+         */
+        function analyzePrices(product) {
+            // Encontra o melhor preço e calcula a economia
+            const bestOffer = appState.marketPrices.find(p => p.status === 'best');
+            const averagePrice = bestOffer.basePrice;
+            const savingsPercent = ((averagePrice - bestOffer.price) / averagePrice) * 100;
+            const savingsAmount = (averagePrice - bestOffer.price) * (appState.currentOpportunity.demandTon * 20); // 1 Ton = 20 sacas
+
+            appState.currentOpportunity.status = 'price_analyzed';
+            appState.currentOpportunity.bestOffer = bestOffer;
+            appState.currentOpportunity.savingsPercent = Math.round(savingsPercent);
+            appState.currentOpportunity.savingsAmount = savingsAmount.toFixed(2);
+
+            simulateVoiceAlert(`Preço para ${product} analisado! Economia de ${appState.currentOpportunity.savingsPercent}% disponível.`);
+            navigateWeb('price-compare', document.querySelector('[data-screen="price-compare"]'));
+        }
+
+        /**
+         * Simula a confirmação do grupo, finaliza a compra e gera dados de logística.
+         */
+        function confirmGroup() {
+            if (appState.currentOpportunity.status !== 'price_analyzed') {
+                alert("Erro: Oportunidade precisa ser analisada antes de confirmar.");
+                return;
+            }
+
+            // Move a oportunidade para o grupo ativo
+            appState.activeGroup = {
+                ...appState.currentOpportunity,
+                status: 'confirmed',
+                routeStops: ['Fornecedor AgroMax', 'Carlos Silva', 'Maria Souza', 'João Nunes'],
+                kmSaved: 120,
+                groupMembers: [
+                    { id: 1, name: 'Carlos Silva', volume: 3, status: 'Confirmado' },
+                    { id: 2, name: 'Maria Souza', volume: 1, status: 'Confirmado' },
+                    { id: 3, name: 'João Nunes', volume: 1, status: 'Confirmado' },
+                ],
+                chatHistory: [
+                    { speaker: 'System', text: 'Grupo de Ureia (5T) criado! Previsão de Entrega: 15/10. Fornecedor: AgroMax.', type: 'system' },
+                    { speaker: 'Carlos Silva', text: 'Compra de ureia confirmada por voz no App. Excelente preço!', type: 'producer' },
+                    { speaker: 'Cooperativa', text: 'Obrigado, Carlos! A rota de entrega já está sendo otimizada.', type: 'coop' }
+                ]
+            };
+
+            // Atualiza KPIs globais
+            appState.kpis.groupsInFormation += 1;
+            appState.kpis.totalSavings += parseFloat(appState.currentOpportunity.savingsAmount);
+            appState.kpis.optimizedRoutesKm += appState.activeGroup.kmSaved;
+            appState.kpis.co2Reduced = (appState.kpis.optimizedRoutesKm * 0.006).toFixed(2); // Simulação de CO2
+
+            appState.currentOpportunity.status = 'confirmed';
+
+            simulateVoiceAlert("Grupo de Compra de Ureia formado e notificado! A rota logística otimizada foi gerada.");
+            navigateWeb('logistics', document.querySelector('[data-screen="logistics"]'));
+        }
+
+        // =========================================================================
+        // --- 3. FUNÇÕES DE AJUDA E RENDERIZAÇÃO DE TELA (HTML DINÂMICO) ---
+        // =========================================================================
+        
+        function simulateVoiceAlert(message) {
+            console.log(`[ALERTA DE VOZ] ${message}`);
+            // Usa o pop-up nativo para simular o feedback de voz
+            alert(`VOZ NATURAL (Simulado):\n"${message}"`);
+        }
+
+        function toggleOfflineMode(isOnline) {
+            const currentlyOnline = !isOnline; // Inverte para obter o estado atual
+            
+            offlineIndicatorGlobal.classList.toggle('hidden', currentlyOnline);
+            onlineIndicator.classList.toggle('hidden', !currentlyOnline);
+            onlineStatusText.textContent = currentlyOnline ? 'Offline' : 'Online';
+
+            if (!currentlyOnline) {
+                simulateVoiceAlert("Atenção! Modo offline ativado. Seus dados serão enviados quando houver conexão.");
+            } else {
+                simulateVoiceAlert("Conexão reestabelecida. Sincronizando dados pendentes.");
+            }
+        }
+        
+        function navigateWeb(screen, button) {
+            // Atualiza o estado visual da navegação
+            document.querySelectorAll('.btn-nav').forEach(btn => btn.classList.remove('active'));
+            if (button) {
+                screenTitle.textContent = button.textContent.trim();
+                button.classList.add('active');
+            } else {
+                // Caso a navegação venha de uma função de estado (sem botão direto)
+                const navButton = document.querySelector(`[data-screen="${screen}"]`);
+                if (navButton) {
+                    screenTitle.textContent = navButton.textContent.trim();
+                    navButton.classList.add('active');
+                }
+            }
+
+            // Renderiza o novo conteúdo
+            const renderer = webScreens[screen];
+            if (renderer) {
+                webContent.innerHTML = renderer();
+            } else {
+                webContent.innerHTML = `<div class="p-8 text-center text-gray-500">Módulo em Desenvolvimento: ${screen}</div>`;
+            }
+        }
+        
+        // --- Renderizadores Dinâmicos (Funções para cada tela) ---
+
+        const webScreens = {
+            'dashboard': renderDashboard,
+            'filters': renderFilters,
+            'price-compare': renderPriceComparison,
+            'group-formation': renderGroupFormation,
+            'logistics': renderLogistics,
+            'sustainability': renderSustainability,
+            'chat': renderChat
+        };
+
+        function renderDashboard() {
+            const opportunity = appState.currentOpportunity;
+            const kpis = appState.kpis;
+            
+            // Verifica se a oportunidade está pendente e mostra o alerta
+            const showAlert = opportunity.status === 'pending_alert';
+            const alertText = `${opportunity.producersCount} produtores dentro de ${opportunity.distanceKm} km querem ${opportunity.product} — <span class="font-bold">criar grupo?</span>`;
+
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">Resumo Operacional</h2>
+                
+                <!-- Alerta de Oportunidade Dinâmico (1.1) -->
+                ${showAlert ? `
+                    <div class="card bg-red-50 border-red-500 border-l-4 mb-8 flex flex-col md:flex-row items-start md:items-center p-4 voice-alert">
+                        <div class="flex items-start mb-3 md:mb-0 md:flex-shrink-0">
+                            <svg class="w-8 h-8 text-red-600 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.47-9.542a9 9 0 010 12.085m-1.414 1.414L10 15V9l4.121-4.121a1 1 0 011.414 0zM5 12h.01"></path></svg>
+                            <div>
+                                <p class="font-extrabold text-xl text-red-700">ALERTA DE OPORTUNIDADE:</p>
+                                <p class="text-red-600 text-lg">${alertText}</p>
+                            </div>
+                        </div>
+                        <button onclick="analyzePrices('${opportunity.product}')" class="w-full md:w-auto mt-4 md:mt-0 md:ml-auto bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition shadow-md">
+                            AGIR AGORA (Analisar Preço)
+                        </button>
+                    </div>
+                ` : `<div class="card p-4 mb-8 bg-green-100 border-l-4 border-green-600 text-green-800 font-bold">Nenhuma nova oportunidade de compra coletiva pendente.</div>`}
+
+                <!-- Indicadores de Performance (KPIs) -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <!-- Grupos em Formação -->
+                    <div class="card bg-blue-50 border-t-4 border-blue-600">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-2xl text-blue-600">🤝</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-blue-800">${kpis.groupsInFormation}</p>
+                        <p class="text-sm font-medium text-gray-500">Grupos</p>
+                        <p class="text-xs text-blue-600 mt-1">Próxima: Ração Suína</p>
+                    </div>
+
+                    <!-- Economia Total -->
+                    <div class="card bg-green-50 border-t-4 border-green-600">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-2xl text-green-600">💰</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-green-800">R$ ${kpis.totalSavings.toLocaleString('pt-BR')}</p>
+                        <p class="text-sm font-medium text-gray-500">Economia</p>
+                        <p class="text-xs text-green-600 mt-1">Meta: R$ 200K</p>
+                    </div>
+
+                    <!-- Rotas Logísticas -->
+                    <div class="card bg-yellow-50 border-t-4 border-yellow-600">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-2xl text-yellow-600">📍</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-yellow-800">${kpis.optimizedRoutesKm.toLocaleString('pt-BR')} km</p>
+                        <p class="text-sm font-medium text-gray-500">Rotas Otimizadas</p>
+                        <p class="text-xs text-yellow-600 mt-1">Evitados por mês</p>
+                    </div>
+
+                    <!-- CO₂ Reduzido -->
+                    <div class="card bg-gray-50 border-t-4 border-gray-600">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-2xl text-gray-600">🌳</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-gray-800">${kpis.co2Reduced} T</p>
+                        <p class="text-sm font-medium text-gray-500">CO₂ Reduzido</p>
+                        <p class="text-xs text-gray-600 mt-1">Ver Sustentabilidade</p>
+                    </div>
+                </div>
+
+                <!-- Tabela de Grupos Detalhados -->
+                <div class="card p-4">
+                    <h4 class="text-xl font-bold mb-4 border-b pb-2">Detalhe de Grupos Ativos</h4>
+                    <p class="text-sm text-gray-500">Oportunidade de Ureia: ${opportunity.status.toUpperCase()}</p>
+                    
+                    <ul class="space-y-4 mt-4">
+                        <li class="p-3 flex justify-between items-center border border-gray-100 rounded-xl bg-gray-50">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-base">Adubo NPK 10-10-10</span>
+                                <span class="text-sm text-gray-600">4/10 Produtores • <span class="font-bold text-green-600">40%</span></span>
+                            </div>
+                            <button class="bg-blue-600 text-white text-sm px-3 py-1 rounded-lg">
+                                OTIMIZAR
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function renderFilters() {
+            const producers = appState.producersData;
+            
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">1.2 — Filtros Inteligentes de Demanda</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <!-- Filtros empilhados no mobile -->
+                    <div class="card">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Produto Desejado</label>
+                        <select class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md">
+                            <option>Todos os Insumos</option>
+                            <option selected>Ureia</option>
+                            <option>Calcário</option>
+                        </select>
+                    </div>
+
+                    <div class="card">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Proximidade (Km)</label>
+                        <input type="number" value="20" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md" />
+                        <p class="text-xs text-gray-500 mt-1">Raio de busca.</p>
+                    </div>
+
+                    <div class="card">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Volume Mínimo (Ton)</label>
+                        <input type="number" value="1" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md" />
+                        <p class="text-xs text-gray-500 mt-1">Demanda mínima.</p>
+                    </div>
+
+                    <div class="flex items-end pt-2">
+                        <button class="btn-primary w-full p-3 bg-blue-600 hover:bg-blue-700">
+                            BUSCAR OPORTUNIDADES
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card p-0 overflow-hidden">
+                    <h4 class="text-xl font-bold p-4 border-b">Demanda Encontrada (${producers.length} Produtores)</h4>
+                    
+                    <!-- Simulação de tabela com layout de lista para mobile -->
+                    <div class="divide-y divide-gray-200">
+                    ${producers.map(p => `
+                        <div class="p-4 flex justify-between items-center hover:bg-gray-50">
+                            <div class="flex flex-col">
+                                <span class="text-base font-bold text-gray-800">${p.name}</span>
+                                <span class="text-sm text-gray-600">${p.product}</span>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span class="text-lg text-green-700 font-bold">${p.volume} Ton</span>
+                                <span class="text-xs text-gray-500">${p.distance} km</span>
+                            </div>
+                            <button class="bg-gray-200 text-gray-700 px-3 py-1 text-sm rounded-lg hover:bg-gray-300 ml-2">
+                                + GRUPO
+                            </button>
+                        </div>
+                    `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPriceComparison() {
+            const opportunity = appState.currentOpportunity;
+            const bestOffer = opportunity.bestOffer || appState.marketPrices.find(p => p.status === 'best');
+            const totalSavings = opportunity.savingsAmount || '3.500,00';
+            const savingsPercent = opportunity.savingsPercent || 15;
+
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">1.3 — Comparação Automática de Preços (${opportunity.product})</h2>
+                
+                <div class="card mb-6 p-4 bg-yellow-50 border-4 border-yellow-400 text-center">
+                    <h4 class="text-xl font-bold text-yellow-800 mb-3 flex items-center justify-center">
+                        <span class="text-2xl mr-2">⭐</span> Melhor Preço Encontrado
+                    </h4>
+                    <p class="text-4xl font-extrabold text-yellow-800">R$ ${bestOffer.price.toFixed(2).replace('.', ',')}</p>
+                    <p class="text-lg font-medium text-yellow-700 mt-1">/ saca (${savingsPercent}% abaixo da média)</p>
+                    <button class="bg-yellow-700 text-white w-full mt-4 px-4 py-2 rounded-lg font-bold hover:bg-yellow-800 flex items-center justify-center text-sm" onclick="simulateVoiceAlert('Melhor preço encontrado é R$ ${bestOffer.price.toFixed(2).replace('.', ',')} por saca. Economia potencial de R$ ${totalSavings.replace('.', ',')}')">
+                        <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.47-9.542a9 9 0 010 12.085m-1.414 1.414L10 15V9l4.121-4.121a1 1 0 011.414 0zM5 12h.01"></path></svg>
+                        OUVIR CÁLCULO
+                    </button>
+                </div>
+
+                <div class="card p-0 overflow-hidden">
+                    <h4 class="text-xl font-bold p-4 border-b">Opções de Fornecedores</h4>
+                    <div class="divide-y divide-gray-200">
+                    ${appState.marketPrices.map(p => `
+                        <div class="p-4 ${p.status === 'best' ? 'bg-yellow-50 font-bold border-l-4 border-yellow-500' : ''}">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-lg text-gray-800">${p.supplier}</span>
+                                <span class="text-xl text-yellow-800">R$ ${p.price.toFixed(2).replace('.', ',')}</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-500">Entrega: ${p.delivery}</span>
+                                <button onclick="navigateWeb('group-formation', document.querySelector('[data-screen=\"group-formation\"]'))" class="btn-primary text-sm bg-green-600 hover:bg-green-700 py-1 px-3 w-auto">
+                                    ${p.status === 'best' ? 'MONTAR GRUPO' : 'VER DETALHES'}
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGroupFormation() {
+            const opportunity = appState.currentOpportunity;
+            const savingsPercent = opportunity.savingsPercent || 15;
+            const savingsAmount = opportunity.savingsAmount || '3.500,00';
+            const bestOffer = opportunity.bestOffer || appState.marketPrices.find(p => p.status === 'best');
+            
+            const groupReady = opportunity.status === 'price_analyzed';
+            
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">1.4 — Formação Automática de Grupos</h2>
+                
+                <div class="card p-4 ${groupReady ? 'bg-blue-50 border-l-4 border-blue-600' : 'bg-gray-100 border-l-4 border-gray-400'} mb-6">
+                    <p class="text-xl font-bold ${groupReady ? 'text-blue-800' : 'text-gray-800'} mb-2 flex items-center">
+                        <span class="text-2xl mr-2">💡</span> Grupo Sugerido - ${opportunity.product}
+                    </p>
+                    <p class="text-sm">O sistema detectou ${opportunity.producersCount} produtores com demanda total de <span class="font-extrabold text-blue-700">${opportunity.demandTon} Ton</span>, aproveitando o preço de R$ ${bestOffer.price.toFixed(2).replace('.', ',')}/saca.</p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 mb-6">
+                    <!-- Lista de Produtores Próximos -->
+                    <div class="card">
+                        <h4 class="text-xl font-bold mb-4 border-b pb-2">Produtores Próximos (Total: ${opportunity.distanceKm} km)</h4>
+                        <ul class="space-y-3">
+                            ${['👨‍🌾 Carlos Silva (3 Ton)', '👩‍🌾 Maria Souza (1 Ton)', '🧑‍🌾 João Nunes (1 Ton)'].map(p => `
+                                <li class="flex items-center p-3 bg-gray-50 rounded-lg space-x-2 text-gray-700">
+                                    <span class="text-xl text-green-500">✅</span>
+                                    <span class="font-medium">${p}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <!-- Economia Estimada -->
+                    <div class="card bg-green-100 flex flex-col justify-center items-center p-6">
+                        <h4 class="text-xl font-bold text-green-700 mb-2">Potencial de Economia</h4>
+                        <p class="text-5xl font-extrabold text-green-800">${savingsPercent}%</p>
+                        <p class="text-lg text-green-600 mt-1 font-bold">R$ ${savingsAmount.replace('.', ',')} economizados</p>
+                    </div>
+                </div>
+                
+                <!-- Confirmação -->
+                <div class="card p-4 border-2 border-green-500 text-center">
+                    <p class="text-xl font-bold mb-3 text-green-700">Aprovação Final da Compra</p>
+                    <p class="mb-4 text-sm text-gray-600">Ao confirmar, os produtores serão notificados por voz para a confirmação final.</p>
+                    <button class="btn-primary text-xl w-full p-3 shadow-xl" onclick="confirmGroup()">
+                        CONFIRMAR E NOTIFICAR
+                    </button>
+                </div>
+            `;
+        }
+        
+        function renderLogistics() {
+            const group = appState.activeGroup;
+            
+            if (!group || group.status !== 'confirmed') {
+                return `<div class="p-8 text-center text-red-500">Nenhum grupo de compra foi confirmado. Inicie um grupo no Dashboard.</div>`;
+            }
+
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">1.5 — Rota Logística Otimizada</h2>
+
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- Mapa Otimizado (SVG Simulado) - Prioridade no mobile -->
+                    <div class="card p-0 h-[300px] overflow-hidden">
+                        <svg class="w-full h-full bg-blue-50" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Fundo do Mapa (Estradas e área rural) -->
+                            <rect width="100%" height="100%" fill="#F0F9FF"/>
+                            
+                            <!-- Estradas (linhas cinzas de fundo) -->
+                            <line x1="50" y1="250" x2="350" y2="50" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="4 4"/>
+                            <line x1="50" y1="250" x2="350" y2="200" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="4 4"/>
+
+                            <!-- Rota Otimizada (Linha verde grossa) -->
+                            <polyline points="350,50 250,150 150,200 50,250" 
+                                      fill="none" stroke="#059669" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                            <!-- Fornecedor (Ponto Inicial - Laranja) -->
+                            <circle cx="350" cy="50" r="10" fill="#FBBF24"/>
+                            <text x="350" y="75" text-anchor="middle" font-size="14" fill="#65A30D" font-weight="bold">Fornecedor</text>
+                            <text x="350" y="90" text-anchor="middle" font-size="10" fill="#65A30D">AgroMax</text>
+
+                            <!-- Parada 1 (Ponto Azul) -->
+                            <circle cx="250" cy="150" r="7" fill="#1E40AF"/>
+                            <text x="250" y="168" text-anchor="middle" font-size="12" fill="#1E40AF">P1</text>
+                            
+                            <!-- Parada 2 (Ponto Azul) -->
+                            <circle cx="150" cy="200" r="7" fill="#1E40AF"/>
+                            <text x="150" y="218" text-anchor="middle" font-size="12" fill="#1E40AF">P2</text>
+
+                            <!-- Parada 3 (Ponto Azul) -->
+                            <circle cx="50" cy="250" r="7" fill="#1E40AF"/>
+                            <text x="50" y="268" text-anchor="middle" font-size="12" fill="#1E40AF">P3</text>
+                            
+                            <!-- Indicador de Economia -->
+                            <rect x="10" y="10" width="150" height="30" rx="5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+                            <text x="20" y="28" font-size="14" fill="#059669" font-weight="bold">120 km Economizados</text>
+
+                        </svg>
+                    </div>
+                    
+                    <!-- Detalhes da Rota -->
+                    <div class="card p-4 bg-blue-50 border-l-4 border-blue-600">
+                        <p class="text-lg font-medium text-gray-500">Otimização</p>
+                        <p class="text-4xl font-extrabold text-blue-700 mt-1">${group.kmSaved} km</p>
+                        <p class="text-lg font-bold text-gray-700">de distância economizados</p>
+                        
+                        <h4 class="text-xl font-bold mt-6 mb-3 border-b pb-1">Ordem de Entrega</h4>
+                        <ol class="list-decimal list-inside space-y-2 text-gray-700 text-sm">
+                            ${group.routeStops.map(stop => `<li class="font-bold">${stop}</li>`).join('')}
+                        </ol>
+                        
+                        <button class="btn-primary bg-blue-600 hover:bg-blue-700 mt-6 shadow-md text-base">
+                            <span class="mr-2">🗺️</span> EXPORTAR ROTA PARA GPS
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSustainability() {
+            const co2 = appState.kpis.co2Reduced;
+            const trees = Math.round(co2 * 500); 
+
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">1.6 — Módulo de Sustentabilidade</h2>
+                
+                <div class="card p-6 text-center bg-green-50">
+                    <h4 class="text-2xl font-extrabold text-green-800 mb-2">Impacto Ambiental Positivo</h4>
+                    <p class="text-sm text-gray-600 mb-6">Dados consolidados do trimestre.</p>
+                    
+                    <div class="flex flex-col items-center mb-6">
+                        <!-- CO2 Evitado -->
+                        <div class="mb-6">
+                            <p class="text-6xl font-extrabold text-green-600">${co2} T</p>
+                            <p class="text-lg font-bold text-gray-700 mt-1">CO₂ Evitado</p>
+                            <p class="text-sm text-gray-500 mt-1">(Equivalente a ${trees} árvores)</p>
+                        </div>
+
+                        <!-- Selo Digital -->
+                        <div class="p-6 bg-white border-4 border-green-500 rounded-full shadow-2xl">
+                            <p class="text-xl font-black text-green-600">SELO DIGITAL</p>
+                            <p class="text-2xl font-extrabold text-blue-600">COMPRA</p>
+                            <p class="text-3xl font-extrabold text-green-600">SUSTENTÁVEL</p>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary bg-blue-600 hover:bg-blue-700 mt-4 text-base" onclick="simulateVoiceAlert('O total de CO2 evitado é de ${co2} Toneladas, o equivalente a ${trees} árvores plantadas. O Selo Digital de Compra Sustentável foi emitido.')">
+                        OUVIR INFORMAÇÕES
+                    </button>
+                </div>
+            `;
+        }
+        
+        function renderChat() {
+            const group = appState.activeGroup;
+            const chatHistory = group ? group.chatHistory : [
+                { speaker: 'System', text: 'Nenhum grupo ativo. O chat será ativado após a confirmação de uma compra coletiva no módulo 1.4.', type: 'system' }
+            ];
+
+            return `
+                <h2 class="text-2xl font-bold mb-6 text-gray-700">1.7 — Chat Simplificado Rural</h2>
+                
+                <div class="card flex flex-col h-[500px]">
+                    <div class="border-b p-4 font-bold text-lg">
+                        ${group ? `Grupo Ureia OPP-101 (${group.producersCount} Produtores)` : 'Selecione um grupo'}
+                    </div>
+                    
+                    <!-- Janela de Mensagens -->
+                    <div class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
+                        ${chatHistory.map(msg => {
+                            const isCoop = msg.type === 'coop';
+                            const bgColor = isCoop ? 'bg-blue-600 text-white' : (msg.type === 'producer' ? 'bg-green-100 text-gray-800' : 'bg-gray-200 text-gray-700');
+                            const alignment = isCoop ? 'justify-end' : 'justify-start';
+                            const textColor = isCoop ? 'text-blue-200' : (msg.type === 'producer' ? 'text-green-700' : 'text-gray-500');
+                            return `
+                                <div class="flex ${alignment}">
+                                    <div class="max-w-[80%] rounded-xl p-3 shadow-md ${bgColor}">
+                                        <p class="text-xs font-bold mb-1 ${textColor}">${msg.speaker}</p>
+                                        <p class="text-sm">${msg.text}</p>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    
+                    <!-- Entrada de Mensagem -->
+                    <div class="p-3 border-t flex">
+                        <input type="text" placeholder="Digite uma mensagem..." class="flex-grow border border-gray-300 p-2 text-sm rounded-l-lg focus:outline-none focus:ring-green-500 focus:border-green-500" />
+                        <button class="btn-primary rounded-l-none bg-blue-600 hover:bg-blue-700 px-4 text-sm w-auto">
+                            ENVIAR
+                        </button>
+                    </div>
+                </div>
+                <!-- Simulação de lista de grupos abaixo, para não ocupar o espaço lateral -->
+                <div class="card mt-6 p-0 md:hidden">
+                    <h4 class="text-lg font-bold p-4 bg-gray-50 border-b">Outros Grupos Ativos</h4>
+                    <ul class="divide-y divide-gray-200">
+                        <li class="p-4 text-gray-500 cursor-pointer hover:bg-gray-100 text-sm">
+                            🌾 Grupo Sementes Milho
+                        </li>
+                        <li class="p-4 text-gray-500 cursor-pointer hover:bg-gray-100 text-sm">
+                            🚜 Grupo Peças Trator
+                        </li>
+                    </ul>
+                </div>
+            `;
+        }
+
+
+        // --- Inicialização ---
+
+        // Função para simular o clique inicial no dashboard
+        window.onload = function() {
+            const initialButton = document.querySelector('[data-screen="dashboard"]');
+            navigateWeb('dashboard', initialButton);
+            
+            // Simula o estado online no início
+            toggleOfflineMode(true);
+            
+            // Alerta inicial de voz sobre a oportunidade
+            setTimeout(() => {
+                const opp = appState.currentOpportunity;
+                const alertMessage = `${opp.producersCount} produtores dentro de ${opp.distanceKm} km querem ${opp.product} — criar grupo?`;
+                simulateVoiceAlert(alertMessage);
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>
+
